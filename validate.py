@@ -35,6 +35,10 @@ for q in qs:
         image(im, f)
     a = q['answer']
     if not a: continue
+    if 'file' not in a:
+        assert a.get('sourceLabel') and q['type'] == 'mc' and a.get('key') in q['choices']
+        assert set(q['choices']) == set('ABCD')
+        continue
     af = files[a['file']]
     if a.get('page'):
         assert 0 < a['page'] <= af['pages']
@@ -59,4 +63,15 @@ for name, count in known.items():
         sample = {q['num']:q for q in qs if q['file']==fid}
         assert sample[16]['answer']['worked'] and sample[18]['answer']['key']=='D'
 assert any(len(q['images'])>1 for q in qs)
+hkdse = [source for source in files.values() if source.get('collection') == 'hkdse']
+if hkdse:
+    expected_sessions = {str(y) for y in range(2012,2025)} | {'Practice Paper', 'Sample Paper'}
+    assert {(f['session'], f['paperNumber']) for f in hkdse} == {
+        (session, paper) for session in expected_sessions for paper in (1,2)}
+    assert len(hkdse) == 30
+    for paper in hkdse:
+        expected = 45 if paper['paperNumber'] == 2 else 20 if paper['session'] == '2016' else 19
+        own = [q for q in qs if q['file'] == paper['id']]
+        assert [q['num'] for q in own] == list(range(1,expected+1)), paper['name']
+    assert sum(q['file'] in {f['id'] for f in hkdse} for q in qs)==report['hkdseQuestions']==961
 print('Verified',len(files),'PDFs,',len(qs),'question IDs, image/page references, and all 81 difficulty combinations.')
