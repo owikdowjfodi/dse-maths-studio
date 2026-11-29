@@ -165,10 +165,10 @@ function questionCard(q, returnTo) {
 function home() {
   const last = questions.get(state.last);
   const active = ['quadratic','variation','transform','inequality','equations','polynomial'];
-  return '<div class="topline"><span>HKDSE Mathematics · Compulsory Part</span><span>Form 5 school papers</span></div>' +
+  return '<div class="topline"><span>HKDSE Mathematics · Compulsory Part</span><span>HKDSE past papers and Form 5 papers</span></div>' +
     '<section class="hero"><div><div class="eyebrow">HKDSE Mathematics</div><h1>Compulsory Mathematics<br>Revision and Practice</h1>' +
-    '<p>Review key formulas, practise with original school papers, and track your progress.</p><div class="actions">' +
-    buttonLink('Start practising','#bank',true) + buttonLink('Browse chapters','#chapters') +
+    '<p>Review key formulas, practise with original exam and school papers, and track your progress.</p><div class="actions">' +
+    buttonLink('Start practising','#bank',true) + buttonLink('HKDSE past papers',makeRoute('papers',{school:'HKEAA'})) +
     '</div></div><canvas class="plot" id="plot" aria-hidden="true"></canvas></section>' +
     '<div class="metrics">' +
     '<a class="metric" href="#bank"><b>' + number(bank.report.questions) + '</b><span>Indexed questions</span></a>' +
@@ -237,7 +237,7 @@ function selectField(name, label, values, value) {
 }
 const unique = arr => [...new Set(arr)].sort((x,y) => String(x).localeCompare(String(y),'en-HK'));
 const schoolOptions = unique(bank.files.map(f => f.school)).map(s => [s,english(s)]);
-const yearOptions = unique(bank.files.map(f => f.year).filter(Boolean)).reverse().map(y => [y,y + '–' + (y+1)]);
+const yearOptions = unique(bank.files.map(f => f.year).filter(Boolean)).reverse().map(y => [y,String(y)]);
 const pageSize = 16;
 
 function paginate(view, params, list, render) {
@@ -272,7 +272,7 @@ function bankPage(params) {
   });
   const criteria = [['chapter','Chapter',[...chapters.values()].map(ch => [ch[0],ch[2]]).concat([['review','Unclassified']])],
     ['type','Question type',[['mc','Multiple choice'],['long','Written response']]],['topic','Topic',unique(bank.questions.map(q => q.skill)).map(t => [t,english(t)])],
-    ['level','Difficulty',Object.entries(levels)],['school','School',schoolOptions],['year','School year',yearOptions],
+    ['level','Difficulty',Object.entries(levels)],['school','Source',schoolOptions],['year','Year',yearOptions],
     ['file','Paper',bank.files.filter(f => f.role !== 'answers').map(f => [f.id,englishFilename(f.name)])]];
   return crumb('Home','#home') + pageHeader('Question Bank','Search by chapter, question number, or keyword. When you select several tags, results can match any of them.') +
     '<form class="panel" data-filters="bank"><div class="row"><label class="field" style="flex:1">Search<input name="q" type="search" value="' + escape(s('q')) +
@@ -290,7 +290,7 @@ function bankPage(params) {
 function sourceCard(f) {
   return '<article class="source-row"><h3>' + escape(englishFilename(f.name)) + '</h3><p class="muted">' + escape(english(f.school)) + ' · ' +
     escape(fileKinds[f.role]) + ' · ' + f.pages + ' pages</p><div class="actions">' +
-    ext('Open PDF',f.pdf) + ext('Original on Google Drive',f.url) +
+    ext('Open PDF',f.pdf) + (f.url ? ext('Original on Google Drive',f.url) : '') +
     (bank.questions.some(q => q.file === f.id) ? buttonLink('Browse questions',makeRoute('bank',{file:f.id})) : '') + '</div></article>';
 }
 
@@ -298,9 +298,9 @@ function papers(params) {
   const s = key => params.get(key) || '';
   const matching = bank.files.filter(f => (!s('school') || f.school === s('school')) && (!s('kind') || f.role === s('kind')) &&
     (!s('year') || String(f.year) === s('year')) && searchContains([f.name,englishFilename(f.name),f.school,english(f.school)].join(' '),s('q')));
-  return crumb('Home','#home') + pageHeader('Papers and Solutions','Browse complete Form 5 PDFs by school, school year, or document type.') +
+  return crumb('Home','#home') + pageHeader('Papers and Solutions','Browse HKDSE past papers and Form 5 PDFs by source, year, or document type.') +
     '<form class="panel" data-filters="papers"><label class="field">Search filenames<input type="search" name="q" value="' + escape(s('q')) + '"></label>' +
-    '<div class="filter-grid">' + selectField('school','School',schoolOptions,s('school')) + selectField('year','School year',yearOptions,s('year')) +
+    '<div class="filter-grid">' + selectField('school','Source',schoolOptions,s('school')) + selectField('year','Year',yearOptions,s('year')) +
     selectField('kind','Document type',Object.entries(fileKinds),s('kind')) + '</div><div class="actions"><button class="btn primary">Search</button>' +
     buttonLink('Reset','#papers') + '</div></form><section class="section">' + sectionTitle(matching.length + ' PDFs') +
     (matching.length ? paginate('papers',params,matching,sourceCard) : '<p class="panel">No documents match.</p>') + '</section>';
@@ -315,6 +315,7 @@ function answerPanel(q) {
   if (!a) return '<p>' + (q.mixed ? 'This paper includes solutions. Check the original PDF above.' : 'An answer for this question has yet to be verified.') + '</p>';
   const source = files.get(a.file);
   return '<div class="stack">' + (a.key ? '<p class="feedback">Correct option: ' + a.key + '</p>' : '') +
+    (a.sourceLabel ? '<p class="muted">Solution source: ' + escape(a.sourceLabel) + '</p>' : '') +
     (a.worked ? '<ol>' + a.worked.map(line => '<li>' + math(english(line)) + '</li>').join('') + '</ol>' : '') +
     (a.images || []).map(item => imageFigure(item,'Original solution, page ' + item.page)).join('') +
     (a.refOnly ? '<p>A marking reference for the same paper is available. Question and part numbers still need to be checked.</p>' : '') +
