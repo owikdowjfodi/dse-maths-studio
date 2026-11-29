@@ -11,9 +11,82 @@ for (const q of bank.questions) {
   if (!byTopic.has(q.topic)) byTopic.set(q.topic, []);
   byTopic.get(q.topic).push(q);
 }
-const levels = {foundation:'基礎',advanced:'進階',challenge:'挑戰'};
+const levels = {foundation:'Foundation',advanced:'Advanced',challenge:'Challenge'};
 const timing = {foundation:'1–2',advanced:'3–5',challenge:'6–10'};
-const fileKinds = {paper:'試題卷',mixed:'附答案原卷',answers:'解答／評分參考',practice:'專題練習',worksheet:'課堂筆記及工作紙'};
+const fileKinds = {paper:'Question paper',mixed:'Paper with solutions',answers:'Solutions / marking reference',practice:'Topic practice',worksheet:'Class notes and worksheets'};
+// Localise labels from the bank without changing question IDs or filter values.
+const displayLabels = {
+  "TTCA": "TTCA",
+  "皇仁書院": "Queen's College",
+  "喇沙書院": "La Salle College",
+  "聖保羅書院": "St. Paul's College",
+  "代數化簡": "Algebraic simplification",
+  "百分率": "Percentages",
+  "多項式": "Polynomials",
+  "不等式": "Inequalities",
+  "待核對": "Unclassified",
+  "圖像": "Graphs",
+  "聯立方程": "Simultaneous equations",
+  "比例": "Ratios and proportions",
+  "三角": "Trigonometry",
+  "求根或解方程": "Find roots or solve equations",
+  "對數": "Logarithms",
+  "求交點或座標": "Find intersections or coordinates",
+  "幾何": "Geometry",
+  "求參數範圍": "Find a parameter range",
+  "判讀圖像": "Interpret graphs",
+  "度量": "Measurement",
+  "證明與解釋": "Proof and explanation",
+  "求概率": "Find probabilities",
+  "排列與組合": "Permutations and combinations",
+  "概率": "Probability",
+  "求高度或距離": "Find heights or distances",
+  "軌跡": "Loci",
+  "統計": "Statistics",
+  "圓方程": "Equations of circles",
+  "圓": "Circles",
+  "坐標幾何": "Coordinate geometry",
+  "求面積或體積": "Find areas or volumes",
+  "二次方程": "Quadratic equations",
+  "代數": "Algebra",
+  "數列": "Sequences",
+  "最值": "Maximum and minimum",
+  "面積": "Area",
+  "距離": "Distance",
+  "證明": "Proof",
+  "體積": "Volume",
+  "題幹顯示單一主要概念": "The question tests one main concept.",
+  "可由題設直接起步": "Start directly from the given information.",
+  "題幹及分值顯示運算較短": "The wording and mark allocation suggest a short calculation.",
+  "題幹沒有明顯額外限制": "The question has no apparent additional restrictions.",
+  "留意正負、整數、範圍或精度": "Check signs, integer conditions, ranges, or precision.",
+  "題幹涉及兩組概念用語": "The wording draws on two sets of concepts.",
+  "題幹涉及分步或常規變形": "The question involves multiple steps or standard rearrangement.",
+  "題幹或分值顯示有數步運算": "The wording or mark allocation suggests several calculation steps.",
+  "題幹較長或分值較高": "The question is longer or carries more marks.",
+  "題幹涉及多組概念用語": "The wording draws on several sets of concepts.",
+  "多小題或要求證明": "The question has multiple parts or requires a proof.",
+  "留意定義域、根的情況或參數條件": "Check the domain, types of roots, or conditions on parameters.",
+  "聯立方程及判別式": "Simultaneous equations and the discriminant.",
+  "先消去 y，再以唯一交點列式": "Eliminate y, then impose the condition for a single intersection.",
+  "展開判別式後求 c": "Expand the discriminant and solve for c.",
+  "唯一交點對應重根": "A single intersection corresponds to a repeated root.",
+  "唯一交點表示消去 $y$ 後只有一個相異實根。": "A single intersection means there is exactly one distinct real root after eliminating $y$.",
+  "聯立得 $x^2-2x+1=4x+c$，即 $x^2-6x+1-c=0$。": "Equate the two expressions for $y$: $x^2-2x+1=4x+c$, giving $x^2-6x+1-c=0$.",
+  "令判別式為零：$36-4(1-c)=0$，所以 $c=-8$。": "Set the discriminant to zero: $36-4(1-c)=0$, so $c=-8$.",
+  "代回驗算得 $(x-3)^2=0$，交點為 $(3,4)$。": "Substitution gives $(x-3)^2=0$, so the graphs intersect at $(3,4)$.",
+  "聯立兩個圖像，得 $x^2-5x-k=0$。": "Equate the two expressions for $y$ to obtain $x^2-5x-k=0$.",
+  "由根與係數的關係，$p+q=5$、$pq=-k$。": "By the relationships between roots and coefficients, $p+q=5$ and $pq=-k$.",
+  "所以 $(p-q)^2=(p+q)^2-4pq=25+4k$。": "Therefore $(p-q)^2=(p+q)^2-4pq=25+4k$."
+};
+const english = value => Object.hasOwn(displayLabels,value) ? displayLabels[value] : value;
+const englishFilename = name => name
+  .replaceAll('上學期考試卷一','Term 1 Exam Paper 1')
+  .replaceAll('上學期考試卷二','Term 1 Exam Paper 2')
+  .replaceAll('期終試卷一','Final Exam Paper 1')
+  .replaceAll('期終試卷二','Final Exam Paper 2')
+  .replaceAll('中五','Form 5')
+  .replaceAll('數學','Mathematics');
 const main = document.querySelector('#main');
 const viewer = document.querySelector('#viewer');
 const storageKey = 'dse-maths-studio-v1';
@@ -31,8 +104,8 @@ try {
 
 const escape = (x = '') => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const number = value => Number(value).toLocaleString('en-HK');
-const chapterTitle = key => chapters.get(key)?.[1] || '待核對';
-const questionType = q => q.type === 'mc' ? '選擇題' : '長題';
+const chapterTitle = key => chapters.get(key)?.[2] || 'Unclassified';
+const questionType = q => q.type === 'mc' ? 'Multiple choice' : 'Written response';
 const makeRoute = (view, values = {}) => {
   const params = values instanceof URLSearchParams ? values : new URLSearchParams(values);
   return '#' + view + (params.size ? '?' + params.toString() : '');
@@ -47,7 +120,7 @@ const math = html => escape(html).replace(/\$([^$]+)\$/g, (_, formula) => {
   const source = textarea.value;
   return window.katex?.renderToString(source,{throwOnError:false,output:'htmlAndMathml'}) || formula;
 });
-const answerStatus = q => q.answer?.key ? '可即時批改' : (q.answer?.images || q.answer?.worked) ? '已附配對解答' : q.answer ? '有卷級評分參考' : '答案待核對';
+const answerStatus = q => q.answer?.key ? 'Instant marking available' : (q.answer?.images || q.answer?.worked) ? 'Matching solution available' : q.answer ? 'Paper-level marking reference available' : 'Answer pending verification';
 const sourcePDF = (file, page) => file.pdf + (page ? '#page=' + page : '');
 
 function persist() {
@@ -73,97 +146,97 @@ function sectionTitle(title, subtitle = '', action = '') {
 }
 
 function chapterCard(chapter) {
-  const [id, zh, en, icon] = chapter;
+  const [id, , en, icon] = chapter;
   const count = byTopic.get(id)?.length || 0;
-  return '<a class="card" href="' + makeRoute('chapter',{id}) + '"><strong aria-hidden="true">' + escape(icon) + '</strong><h3>' + escape(zh) +
-    '</h3><span>' + escape(en) + '</span><span class="muted">' + number(count) + ' 題' + (lessons[id] ? ' · 有概念重溫' : '') + '</span></a>';
+  return '<a class="card" href="' + makeRoute('chapter',{id}) + '"><strong aria-hidden="true">' + escape(icon) + '</strong><h3>' + escape(en) +
+    '</h3><span class="muted">' + number(count) + ' questions' + (lessons[id] ? ' · Concept review available' : '') + '</span></a>';
 }
 
 function questionCard(q, returnTo) {
   const f = files.get(q.file);
   const href = makeRoute('question',{id:q.id,from:returnTo});
-  return '<article class="question"><div class="row"><span>' + escape(f.school) + ' · ' + questionType(q) + ' · 原題 Q' + q.num + '</span>' +
+  return '<article class="question"><div class="row"><span>' + escape(english(f.school)) + ' · ' + questionType(q) + ' · Original Q' + q.num + '</span>' +
     levelPill(q) + '</div><h3><a href="' + escape(href) + '">' + escape(chapterTitle(q.topic)) + ' · Q' + q.num + '</a></h3>' +
-    '<p class="snippet">' + escape(f.name) + '</p><p class="snippet">' + escape(q.preview) + '</p><div class="row">' +
-    '<div class="tags">' + q.tags.map(t => '<span class="pill">' + escape(t) + '</span>').join('') + '</div>' +
-    '<a class="btn" href="' + escape(href) + '">開啟原題</a></div></article>';
+    '<p class="snippet">' + escape(englishFilename(f.name)) + '</p><p class="snippet">' + escape(q.preview) + '</p><div class="row">' +
+    '<div class="tags">' + q.tags.map(t => '<span class="pill">' + escape(english(t)) + '</span>').join('') + '</div>' +
+    '<a class="btn" href="' + escape(href) + '">Open question</a></div></article>';
 }
 
 function home() {
   const last = questions.get(state.last);
   const active = ['quadratic','variation','transform','inequality','equations','polynomial'];
-  return '<div class="topline"><span>HKDSE Mathematics · Compulsory Part</span><span>Form 5 學校卷</span></div>' +
-    '<section class="hero"><div><div class="eyebrow">HKDSE Mathematics</div><h1>必修數學<br>溫習與練習</h1>' +
-    '<p>先重溫公式，再做原卷題目，跟進每次練習。</p><div class="actions">' +
-    buttonLink('開始練習','#bank',true) + buttonLink('瀏覽章節','#chapters') +
+  return '<div class="topline"><span>HKDSE Mathematics · Compulsory Part</span><span>Form 5 school papers</span></div>' +
+    '<section class="hero"><div><div class="eyebrow">HKDSE Mathematics</div><h1>Compulsory Mathematics<br>Revision and Practice</h1>' +
+    '<p>Review key formulas, practise with original school papers, and track your progress.</p><div class="actions">' +
+    buttonLink('Start practising','#bank',true) + buttonLink('Browse chapters','#chapters') +
     '</div></div><canvas class="plot" id="plot" aria-hidden="true"></canvas></section>' +
     '<div class="metrics">' +
-    '<a class="metric" href="#bank"><b>' + number(bank.report.questions) + '</b><span>題目索引</span></a>' +
-    '<a class="metric" href="#papers"><b>' + number(bank.report.imported) + '</b><span>Drive 教材 PDF</span></a>' +
-    '<a class="metric" href="#history"><b>' + number(Object.keys(state.attempts).length) + '</b><span>已練習題目</span></a></div>' +
-    '<section class="section">' + sectionTitle(last ? '繼續練習' : '從二次方程開始') +
-    (last ? questionCard(last,'#home') : '<div class="panel"><h3>唯一交點與判別式</h3><p>由課前筆記重溫判別式，再做 TTCA 原題，用一個相異實根判斷切點。</p>' +
-      buttonLink('開啟二次方程章節',makeRoute('chapter',{id:'quadratic'}),true) + '</div>') + '</section>' +
-    '<section class="section">' + sectionTitle('章節與筆記','',buttonLink('全部章節','#chapters')) +
+    '<a class="metric" href="#bank"><b>' + number(bank.report.questions) + '</b><span>Indexed questions</span></a>' +
+    '<a class="metric" href="#papers"><b>' + number(bank.report.imported) + '</b><span>Study PDFs</span></a>' +
+    '<a class="metric" href="#history"><b>' + number(Object.keys(state.attempts).length) + '</b><span>Questions practised</span></a></div>' +
+    '<section class="section">' + sectionTitle(last ? 'Continue practising' : 'Start with quadratic equations') +
+    (last ? questionCard(last,'#home') : '<div class="panel"><h3>One point of intersection and the discriminant</h3><p>Review the discriminant, then try a TTCA question that uses a repeated root to identify a point of tangency.</p>' +
+      buttonLink('Open quadratic equations',makeRoute('chapter',{id:'quadratic'}),true) + '</div>') + '</section>' +
+    '<section class="section">' + sectionTitle('Chapters and Notes','',buttonLink('All chapters','#chapters')) +
     '<div class="grid">' + active.map(id => chapterCard(chapters.get(id))).join('') + '</div></section>';
 }
 
 function chapterList() {
-  return crumb('學習首頁','#home') + pageHeader('章節與筆記','按教育局高中必修數學學習單元瀏覽。Form 5 資料涵蓋的章節可開啟原卷及相應工作紙。') +
-    strands.map(([zh,en,list]) => '<section class="strand">' + sectionTitle(zh,en) +
+  return crumb('Home','#home') + pageHeader('Chapters and Notes','Browse the Education Bureau’s senior secondary Compulsory Mathematics topics. Where available, each chapter includes Form 5 papers and worksheets.') +
+    strands.map(([,en,list]) => '<section class="strand">' + sectionTitle(en) +
       '<div class="grid">' + list.map(chapterCard).join('') + '</div></section>').join('');
 }
 
 function imageFigure(item, label) {
   return '<figure><button class="source-image" type="button" data-zoom="' + escape(item.src) + '" data-caption="' + escape(label) +
-    '" aria-label="放大' + escape(label) + '"><img alt="' + escape(label) + '" loading="lazy" src="' + escape(item.src) +
-    '"></button><figcaption>' + escape(label) + ' · 點按放大</figcaption></figure>';
+    '" aria-label="Enlarge ' + escape(label) + '"><img alt="' + escape(label) + '" loading="lazy" src="' + escape(item.src) +
+    '"></button><figcaption>' + escape(label) + ' · Click to enlarge</figcaption></figure>';
 }
 
 function lessonSources(id, lesson) {
   const refs = bank.notes[lesson?.source || id] || [];
   if (refs.length) return '<div class="stack">' + refs.map(ref => {
     const file = files.get(ref.file);
-    return '<details class="panel"><summary>' + escape(file.name) + ' · PDF 第 ' + ref.page + ' 頁</summary><div class="stack">' +
-      imageFigure({src:ref.image},'筆記原圖，第 ' + ref.page + ' 頁') + '<div class="actions">' + ext('查看完整 PDF',sourcePDF(file,ref.page)) + '</div></div></details>';
+    return '<details class="panel"><summary>' + escape(englishFilename(file.name)) + ' · PDF page ' + ref.page + '</summary><div class="stack">' +
+      imageFigure({src:ref.image},'Original notes, page ' + ref.page) + '<div class="actions">' + ext('View full PDF',sourcePDF(file,ref.page)) + '</div></div></details>';
   }).join('') + '</div>';
   const linked = bank.files.filter(file => file.topic === id || file.name === lesson?.source);
-  return linked.length ? '<div class="stack">' + linked.map(sourceCard).join('') + '</div>' : '<p class="muted">Form5 paper 未找到可直接對應的課前筆記。可在下方瀏覽已索引的試題。</p>';
+  return linked.length ? '<div class="stack">' + linked.map(sourceCard).join('') + '</div>' : '<p class="muted">No matching notes are available for this chapter. Browse the indexed questions below.</p>';
 }
 
 function chapterPage(params) {
   const id = params.get('id');
   const ch = chapters.get(id);
   if (!ch) return unavailable();
-  const [key,zh,en,icon] = ch;
+  const [key, , en] = ch;
   const lesson = lessons[key];
   const tab = params.get('tab') || (lesson ? 'quick' : 'original');
-  const tabset = lesson ? [['quick','快速重溫'],['detail','詳細講解'],['original','來源原圖']] : [['original','來源教材']];
+  const tabset = lesson ? [['quick','Quick review'],['detail','Detailed explanation'],['original','Original pages']] : [['original','Source materials']];
   const tabs = tabset.map(([name,label]) => '<a class="tab' + (tab === name ? ' active' : '') + '" href="' + makeRoute('chapter',{id:key,tab:name}) +
     '"' + (tab === name ? ' aria-current="true"' : '') + '>' + label + '</a>').join('');
   const quick = lesson?.quick.map(([name,formula,text]) => '<div class="lesson-section"><h3>' + escape(name) + '</h3><div class="formula">' + math(formula) +
     '</div><p>' + math(text) + '</p></div>').join('') || '';
-  const detail = lesson ? '<div class="lesson-section"><h3>逐步例題</h3><p>' + escape(lesson.example[0]) + '</p><ol>' + lesson.example[1].map(line => '<li>' + math(line) + '</li>').join('') +
-    '</ol></div><div class="lesson-section"><h3>常見錯誤</h3><p>' + math(lesson.error) +
-    '</p></div><details class="lesson-section"><summary>自我檢查</summary><p>' + math(lesson.check[0]) + '</p><details><summary>查看答案</summary><p>' + math(lesson.check[1]) + '</p></details></details>' : '';
+  const detail = lesson ? '<div class="lesson-section"><h3>Worked example</h3><p>' + escape(lesson.example[0]) + '</p><ol>' + lesson.example[1].map(line => '<li>' + math(line) + '</li>').join('') +
+    '</ol></div><div class="lesson-section"><h3>Common mistakes</h3><p>' + math(lesson.error) +
+    '</p></div><details class="lesson-section"><summary>Check your understanding</summary><p>' + math(lesson.check[0]) + '</p><details><summary>Show answer</summary><p>' + math(lesson.check[1]) + '</p></details></details>' : '';
   const q = (byTopic.get(key) || []).slice().sort((a,b) => {
     const rank = item => (item.draftReview ? 0 : 10) + (item.answer?.key ? 4 : 0);
     return rank(b)-rank(a);
   });
-  return crumb('全部章節','#chapters') + pageHeader(zh,en) +
-    '<section class="panel">' + sectionTitle('Concepts & Formulas') + '<nav class="tabs" aria-label="筆記檢視">' + tabs + '</nav>' +
+  return crumb('All chapters','#chapters') + pageHeader(en) +
+    '<section class="panel">' + sectionTitle('Concepts & Formulas') + '<nav class="tabs" aria-label="Note views">' + tabs + '</nav>' +
     (tab === 'original' ? lessonSources(key,lesson) : quick + (tab === 'detail' ? detail : '')) +
-    (lesson ? '<p><button class="btn" id="read-note" data-note="' + key + '">' + (state.notes[key] ? '✓ 已讀，可取消' : '標記為已讀') + '</button></p>' : '') + '</section>' +
-    '<section class="section">' + sectionTitle('本章練習',number(q.length) + ' 題',buttonLink('進入本章題庫',makeRoute('bank',{chapter:key}),true)) +
+    (lesson ? '<p><button class="btn" id="read-note" data-note="' + key + '">' + (state.notes[key] ? '✓ Marked as read (undo)' : 'Mark as read') + '</button></p>' : '') + '</section>' +
+    '<section class="section">' + sectionTitle('Practice for this chapter',number(q.length) + ' questions',buttonLink('Open chapter question bank',makeRoute('bank',{chapter:key}),true)) +
     '<div class="stack">' + q.slice(0,3).map(x => questionCard(x,makeRoute('chapter',params))).join('') + '</div></section>';
 }
 
 function selectField(name, label, values, value) {
-  return '<label class="field">' + escape(label) + '<select name="' + name + '"><option value="">全部</option>' +
+  return '<label class="field">' + escape(label) + '<select name="' + name + '"><option value="">All</option>' +
     values.map(([key,text]) => '<option value="' + escape(key) + '"' + (String(key) === value ? ' selected' : '') + '>' + escape(text) + '</option>').join('') + '</select></label>';
 }
-const unique = arr => [...new Set(arr)].sort((x,y) => String(x).localeCompare(String(y),'zh-HK'));
-const schoolOptions = unique(bank.files.map(f => f.school)).map(s => [s,s]);
+const unique = arr => [...new Set(arr)].sort((x,y) => String(x).localeCompare(String(y),'en-HK'));
+const schoolOptions = unique(bank.files.map(f => f.school)).map(s => [s,english(s)]);
 const yearOptions = unique(bank.files.map(f => f.year).filter(Boolean)).reverse().map(y => [y,y + '–' + (y+1)]);
 const pageSize = 16;
 
@@ -175,9 +248,9 @@ function paginate(view, params, list, render) {
     next.set('page',n);
     return makeRoute(view,next);
   };
-  const controls = max === 1 ? '' : '<nav class="row pagination" aria-label="分頁">' +
-    (page > 1 ? buttonLink('上一頁',make(page-1)) : '') + '<span>第 ' + page + ' ／ ' + max + ' 頁</span>' +
-    (page < max ? buttonLink('下一頁',make(page+1)) : '') + '</nav>';
+  const controls = max === 1 ? '' : '<nav class="row pagination" aria-label="Pagination">' +
+    (page > 1 ? buttonLink('Previous',make(page-1)) : '') + '<span>Page ' + page + ' of ' + max + '</span>' +
+    (page < max ? buttonLink('Next',make(page+1)) : '') + '</nav>';
   return '<div class="stack">' + list.slice((page-1)*pageSize,page*pageSize).map(render).join('') + '</div>' + controls;
 }
 
@@ -195,42 +268,42 @@ function bankPage(params) {
       (!s('year') || String(f.year) === s('year')) && (!s('school') || f.school === s('school')) &&
       (!s('file') || f.id === s('file')) && (!s('topic') || q.skill === s('topic')) &&
       (!s('graded') || q.answer?.key) && (!tags.length || tags.some(t => q.tags.includes(t))) &&
-      searchContains([f.name,f.school,chapterTitle(q.topic),q.skill,q.text,'Q'+q.num].join(' '),s('q'));
+      searchContains([f.name,englishFilename(f.name),f.school,english(f.school),chapterTitle(q.topic),q.skill,english(q.skill),q.text,'Q'+q.num].join(' '),s('q'));
   });
-  const criteria = [['chapter','章節',[...chapters.values()].map(ch => [ch[0],ch[1]]).concat([['review','待核對']])],
-    ['type','題型',[['mc','選擇題'],['long','長題']]],['topic','Topic',unique(bank.questions.map(q => q.skill)).map(t => [t,t])],
-    ['level','難度',Object.entries(levels)],['school','學校來源',schoolOptions],['year','學年',yearOptions],
-    ['file','原卷',bank.files.filter(f => f.role !== 'answers').map(f => [f.id,f.name])]];
-  return crumb('學習首頁','#home') + pageHeader('題庫練習','搜尋章節、原題號或題目關鍵字。多選標籤時，符合其中一項即可。') +
-    '<form class="panel" data-filters="bank"><div class="row"><label class="field" style="flex:1">搜尋<input name="q" type="search" value="' + escape(s('q')) +
-    '" placeholder="例 parabolic graph、百分率、Q16"></label><button class="btn primary" type="submit">搜尋</button></div>' +
+  const criteria = [['chapter','Chapter',[...chapters.values()].map(ch => [ch[0],ch[2]]).concat([['review','Unclassified']])],
+    ['type','Question type',[['mc','Multiple choice'],['long','Written response']]],['topic','Topic',unique(bank.questions.map(q => q.skill)).map(t => [t,english(t)])],
+    ['level','Difficulty',Object.entries(levels)],['school','School',schoolOptions],['year','School year',yearOptions],
+    ['file','Paper',bank.files.filter(f => f.role !== 'answers').map(f => [f.id,englishFilename(f.name)])]];
+  return crumb('Home','#home') + pageHeader('Question Bank','Search by chapter, question number, or keyword. When you select several tags, results can match any of them.') +
+    '<form class="panel" data-filters="bank"><div class="row"><label class="field" style="flex:1">Search<input name="q" type="search" value="' + escape(s('q')) +
+    '" placeholder="e.g. parabolic graph, percentage, Q16"></label><button class="btn primary" type="submit">Search</button></div>' +
     '<details class="filters"' + ((matchMedia('(min-width:821px)').matches || params.size > 0) ? ' open' : '') +
-    '><summary>進階篩選</summary><div class="filter-grid">' + criteria.map(([k,l,v]) => selectField(k,l,v,s(k))).join('') +
+    '><summary>Advanced filters</summary><div class="filter-grid">' + criteria.map(([k,l,v]) => selectField(k,l,v,s(k))).join('') +
     '</div><div class="tags">' + filterTags.map(t => '<label class="filter-tag"><input type="checkbox" name="tag" value="' + t + '"' +
-    (tags.includes(t) ? ' checked' : '') + '>' + t + '</label>').join('') +
-    '</div><p><label><input type="checkbox" name="graded" value="1"' + (s('graded') ? ' checked' : '') + '> 只顯示可即時批改的題目</label></p>' +
-    '<div class="actions"><button class="btn primary">套用篩選</button>' + buttonLink('重設','#bank') + '</div></details></form>' +
-    '<section class="section">' + sectionTitle(number(matching.length) + ' 題') +
-    (matching.length ? paginate('bank',params,matching,q => questionCard(q,makeRoute('bank',params))) : '<p class="panel">沒有符合的題目。可移除部分篩選再搜尋。</p>') + '</section>';
+    (tags.includes(t) ? ' checked' : '') + '>' + escape(english(t)) + '</label>').join('') +
+    '</div><p><label><input type="checkbox" name="graded" value="1"' + (s('graded') ? ' checked' : '') + '> Show only questions with instant marking</label></p>' +
+    '<div class="actions"><button class="btn primary">Apply filters</button>' + buttonLink('Reset','#bank') + '</div></details></form>' +
+    '<section class="section">' + sectionTitle(number(matching.length) + ' questions') +
+    (matching.length ? paginate('bank',params,matching,q => questionCard(q,makeRoute('bank',params))) : '<p class="panel">No questions match. Try changing the filters.</p>') + '</section>';
 }
 
 function sourceCard(f) {
-  return '<article class="source-row"><h3>' + escape(f.name) + '</h3><p class="muted">' + escape(f.school) + ' · ' +
-    escape(fileKinds[f.role]) + ' · ' + f.pages + ' 頁</p><div class="actions">' +
-    ext('開啟 PDF',f.pdf) + ext('Drive 原檔',f.url) +
-    (bank.questions.some(q => q.file === f.id) ? buttonLink('逐題瀏覽',makeRoute('bank',{file:f.id})) : '') + '</div></article>';
+  return '<article class="source-row"><h3>' + escape(englishFilename(f.name)) + '</h3><p class="muted">' + escape(english(f.school)) + ' · ' +
+    escape(fileKinds[f.role]) + ' · ' + f.pages + ' pages</p><div class="actions">' +
+    ext('Open PDF',f.pdf) + ext('Original on Google Drive',f.url) +
+    (bank.questions.some(q => q.file === f.id) ? buttonLink('Browse questions',makeRoute('bank',{file:f.id})) : '') + '</div></article>';
 }
 
 function papers(params) {
   const s = key => params.get(key) || '';
   const matching = bank.files.filter(f => (!s('school') || f.school === s('school')) && (!s('kind') || f.role === s('kind')) &&
-    (!s('year') || String(f.year) === s('year')) && searchContains(f.name + ' ' + f.school,s('q')));
-  return crumb('學習首頁','#home') + pageHeader('試卷與解答','保留完整 Form5 paper PDF，按學校、學年或檔案類別查找。') +
-    '<form class="panel" data-filters="papers"><label class="field">搜尋檔名<input type="search" name="q" value="' + escape(s('q')) + '"></label>' +
-    '<div class="filter-grid">' + selectField('school','學校',schoolOptions,s('school')) + selectField('year','學年',yearOptions,s('year')) +
-    selectField('kind','檔案類別',Object.entries(fileKinds),s('kind')) + '</div><div class="actions"><button class="btn primary">搜尋</button>' +
-    buttonLink('重設','#papers') + '</div></form><section class="section">' + sectionTitle(matching.length + ' 份 PDF') +
-    (matching.length ? paginate('papers',params,matching,sourceCard) : '<p class="panel">沒有符合的檔案。</p>') + '</section>';
+    (!s('year') || String(f.year) === s('year')) && searchContains([f.name,englishFilename(f.name),f.school,english(f.school)].join(' '),s('q')));
+  return crumb('Home','#home') + pageHeader('Papers and Solutions','Browse complete Form 5 PDFs by school, school year, or document type.') +
+    '<form class="panel" data-filters="papers"><label class="field">Search filenames<input type="search" name="q" value="' + escape(s('q')) + '"></label>' +
+    '<div class="filter-grid">' + selectField('school','School',schoolOptions,s('school')) + selectField('year','School year',yearOptions,s('year')) +
+    selectField('kind','Document type',Object.entries(fileKinds),s('kind')) + '</div><div class="actions"><button class="btn primary">Search</button>' +
+    buttonLink('Reset','#papers') + '</div></form><section class="section">' + sectionTitle(matching.length + ' PDFs') +
+    (matching.length ? paginate('papers',params,matching,sourceCard) : '<p class="panel">No documents match.</p>') + '</section>';
 }
 
 function safeReturn(route) {
@@ -239,15 +312,15 @@ function safeReturn(route) {
 
 function answerPanel(q) {
   const a = q.answer;
-  if (!a) return '<p>' + (q.mixed ? '此原卷印有解答。請由上方 PDF 核對原頁。' : '這題暫未能確認逐題答案。') + '</p>';
+  if (!a) return '<p>' + (q.mixed ? 'This paper includes solutions. Check the original PDF above.' : 'An answer for this question has yet to be verified.') + '</p>';
   const source = files.get(a.file);
-  return '<div class="stack">' + (a.key ? '<p class="feedback">正確選項 ' + a.key + '</p>' : '') +
-    (a.worked ? '<ol>' + a.worked.map(line => '<li>' + math(line) + '</li>').join('') + '</ol>' : '') +
-    (a.images || []).map(item => imageFigure(item,'解答原頁，第 ' + item.page + ' 頁')).join('') +
-    (a.refOnly ? '<p>找到同校同卷的答案候選檔，題號與小題仍待逐一核對。</p>' : '') +
-    (source ? '<p class="muted">' + (a.worked ? (a.key ? '按原題獨立驗算。' : '按原題整理的逐步解答。') : '答案來源 ' + escape(source.school) + ' · ' + escape(source.name)) +
-      (a.page && !a.worked ? ' · PDF 第 ' + a.page + ' 頁' : '') + '</p>' +
-    '<div class="actions">' + ext(a.worked ? '查看來源 PDF' : '開啟答案 PDF',sourcePDF(source,a.page)) + '</div>' : '') + '</div>';
+  return '<div class="stack">' + (a.key ? '<p class="feedback">Correct option: ' + a.key + '</p>' : '') +
+    (a.worked ? '<ol>' + a.worked.map(line => '<li>' + math(english(line)) + '</li>').join('') + '</ol>' : '') +
+    (a.images || []).map(item => imageFigure(item,'Original solution, page ' + item.page)).join('') +
+    (a.refOnly ? '<p>A marking reference for the same paper is available. Question and part numbers still need to be checked.</p>' : '') +
+    (source ? '<p class="muted">' + (a.worked ? (a.key ? 'Independently checked against the original question.' : 'Step-by-step solution based on the original question.') : 'Solution source: ' + escape(english(source.school)) + ' · ' + escape(englishFilename(source.name))) +
+      (a.page && !a.worked ? ' · PDF page ' + a.page : '') + '</p>' +
+    '<div class="actions">' + ext(a.worked ? 'View source PDF' : 'Open solution PDF',sourcePDF(source,a.page)) + '</div>' : '') + '</div>';
 }
 
 function questionPage(params) {
@@ -259,57 +332,57 @@ function questionPage(params) {
   const sameFile = bank.questions.filter(item => item.file === q.file && item.paper === q.paper);
   const current = sameFile.findIndex(item => item.id === q.id);
   const next = sameFile[current+1];
-  return crumb('返回列表',safeReturn(params.get('from'))) + pageHeader(chapterTitle(q.topic) + ' · Q' + q.num,
-    f.school + ' · ' + f.name + ' · ' + questionType(q) + (q.marks ? ' · 擷取分值 ' + q.marks : ''),
-    ext('完整原卷 PDF',sourcePDF(f,q.images[0]?.page)) +
+  return crumb('Back to results',safeReturn(params.get('from'))) + pageHeader(chapterTitle(q.topic) + ' · Q' + q.num,
+    english(f.school) + ' · ' + englishFilename(f.name) + ' · ' + questionType(q) + (q.marks ? ' · Marks: ' + q.marks : ''),
+    ext('Full original PDF',sourcePDF(f,q.images[0]?.page)) +
     '<button class="btn" id="toggle-save" data-save="' + q.id + '" aria-pressed="' + Boolean(state.saved[q.id]) + '">' +
-      (state.saved[q.id] ? '★ 已收藏' : '☆ 收藏') + '</button>' +
-    (next ? buttonLink('同卷下一題',makeRoute('question',{id:next.id,from:safeReturn(params.get('from'))})) : '')) +
+      (state.saved[q.id] ? '★ Saved' : '☆ Save') + '</button>' +
+    (next ? buttonLink('Next question in this paper',makeRoute('question',{id:next.id,from:safeReturn(params.get('from'))})) : '')) +
     '<div class="split"><div class="stack">' +
-    (q.mixed ? '<div class="notice">這份原卷附有解答，部分題圖可能會顯示答案。</div>' : '') +
-    (q.ocr ? '<div class="notice">掃描卷的題號及裁切為初步識別，請對照完整原卷。</div>' : '') +
-    q.images.map(item => imageFigure(item,'原題 Q' + q.num + '，PDF 第 ' + item.page + ' 頁')).join('') +
-    '<section class="panel"><h2>' + (choice ? '作答' : '手寫草稿') + '</h2>' +
-    (choice ? '<p class="muted">' + (q.answer?.key ? '按原圖選擇答案後提交。' : '這題可記錄選項，請以原卷或已附解答核對。') + '</p>' +
-      '<div class="row" role="group" aria-label="選擇答案">' +
+    (q.mixed ? '<div class="notice">This paper includes solutions. Some question images may show the answers.</div>' : '') +
+    (q.ocr ? '<div class="notice">Question numbers and crops were tentatively identified from the scan. Check them against the full paper.</div>' : '') +
+    q.images.map(item => imageFigure(item,'Original Q' + q.num + ', PDF page ' + item.page)).join('') +
+    '<section class="panel"><h2>' + (choice ? 'Your answer' : 'Working and drafts') + '</h2>' +
+    (choice ? '<p class="muted">' + (q.answer?.key ? 'Use the original question image to choose an option, then submit.' : 'Record your choice and check it against the original paper or available solution.') + '</p>' +
+      '<div class="row" role="group" aria-label="Answer options">' +
       (q.choices.length ? q.choices : ['A','B','C','D','E']).map(a => '<button class="btn choice" type="button" data-choice="' + a +
-      '" aria-pressed="false">' + a + '</button>').join('') + '</div><p class="row"><button class="btn primary" id="submit-choice" disabled>提交答案</button>' +
-      (record?.choice ? '<button class="btn" id="redo-choice">重做</button>' : '') + '</p>' +
-      '<p role="status" class="feedback" id="feedback">' + (record?.choice ? '上次作答 ' + record.choice + (record.correct === true ? ' · 正確' : record.correct === false ? ' · 錯誤' : ' · 已記錄') : '') + '</p>' :
-      '<p class="muted">草稿和照片儲存在此瀏覽器。</p><label class="field">文字草稿<textarea id="draft-text" placeholder="寫下你的算式或思路"></textarea></label><p class="row">' +
-      '<label class="btn">拍照<input type="file" id="draft-camera" accept="image/*" capture="environment" aria-label="拍照" class="skip"></label>' +
-      '<label class="btn">選擇照片<input type="file" id="draft-file" accept="image/*" aria-label="選擇照片" class="skip"></label></p>' +
-      '<div id="photos"></div><p class="row"><button class="btn primary" id="save-draft">儲存草稿</button><button class="btn" id="mark-done">標記已練習</button></p>' +
-      '<p id="feedback" role="status" class="feedback">' + (record ? '已記錄練習' : '') + '</p>') + '</section>' +
-    '<details class="panel"><summary>解答及評分參考</summary>' + answerPanel(q) + '</details></div>' +
-    '<aside class="stack"><section class="panel"><h3>題目資料</h3><p class="muted">' + answerStatus(q) + '</p>' +
-    '<div class="tags">' + levelPill(q) + '<span class="pill">約 ' + timing[q.level] + ' 分鐘</span>' +
-    q.tags.map(t => '<a class="pill" href="' + makeRoute('bank',{tag:t}) + '">' + escape(t) + '</a>').join('') +
-    '</div><details class="filters"><summary>難度評分 ' + q.scores.reduce((a,b) => a+b,0) + '／12' + (q.draftReview ? ' · 初評' : '') +
-    '</summary><table class="score-table"><tbody>' + ['A 知識點','B 解題路徑','C 運算','D 限制'].map((label,n) => '<tr><td>' + label +
-    '</td><td>' + q.scores[n] + '</td><td>' + escape(q.reasons[n]) + '</td></tr>').join('') + '</tbody></table></details></section></aside></div>';
+      '" aria-pressed="false">' + a + '</button>').join('') + '</div><p class="row"><button class="btn primary" id="submit-choice" disabled>Submit answer</button>' +
+      (record?.choice ? '<button class="btn" id="redo-choice">Try again</button>' : '') + '</p>' +
+      '<p role="status" class="feedback" id="feedback">' + (record?.choice ? 'Last answer: ' + record.choice + (record.correct === true ? ' · Correct' : record.correct === false ? ' · Incorrect' : ' · Recorded') : '') + '</p>' :
+      '<p class="muted">Drafts and photos are saved in this browser.</p><label class="field">Written draft<textarea id="draft-text" placeholder="Write your working or reasoning"></textarea></label><p class="row">' +
+      '<label class="btn">Take a photo<input type="file" id="draft-camera" accept="image/*" capture="environment" aria-label="Take a photo" class="skip"></label>' +
+      '<label class="btn">Choose a photo<input type="file" id="draft-file" accept="image/*" aria-label="Choose a photo" class="skip"></label></p>' +
+      '<div id="photos"></div><p class="row"><button class="btn primary" id="save-draft">Save draft</button><button class="btn" id="mark-done">Mark as practised</button></p>' +
+      '<p id="feedback" role="status" class="feedback">' + (record ? 'Practice recorded' : '') + '</p>') + '</section>' +
+    '<details class="panel"><summary>Solution and marking reference</summary>' + answerPanel(q) + '</details></div>' +
+    '<aside class="stack"><section class="panel"><h3>Question details</h3><p class="muted">' + answerStatus(q) + '</p>' +
+    '<div class="tags">' + levelPill(q) + '<span class="pill">About ' + timing[q.level] + ' min</span>' +
+    q.tags.map(t => '<a class="pill" href="' + makeRoute('bank',{tag:t}) + '">' + escape(english(t)) + '</a>').join('') +
+    '</div><details class="filters"><summary>Difficulty score ' + q.scores.reduce((a,b) => a+b,0) + '/12' + (q.draftReview ? ' · provisional' : '') +
+    '</summary><table class="score-table"><tbody>' + ['A Concepts','B Method','C Calculation','D Constraints'].map((label,n) => '<tr><td>' + label +
+    '</td><td>' + q.scores[n] + '</td><td>' + escape(english(q.reasons[n])) + '</td></tr>').join('') + '</tbody></table></details></section></aside></div>';
 }
 
 function saved(params) {
   const list = Object.keys(state.saved).map(id => questions.get(id)).filter(Boolean).reverse();
-  return crumb('學習首頁','#home') + pageHeader('我的收藏',number(list.length) + ' 題收藏在此瀏覽器。') +
-    (list.length ? paginate('saved',params,list,q => questionCard(q,makeRoute('saved',params))) : '<div class="panel">你可在題目頁收藏題目。 ' + buttonLink('瀏覽題庫','#bank') + '</div>');
+  return crumb('Home','#home') + pageHeader('Saved Questions',number(list.length) + ' questions saved in this browser.') +
+    (list.length ? paginate('saved',params,list,q => questionCard(q,makeRoute('saved',params))) : '<div class="panel">Save questions from their question pages. ' + buttonLink('Browse the question bank','#bank') + '</div>');
 }
 
 function history(params) {
   const wrong = params.get('wrong') === '1';
   const entries = Object.entries(state.attempts).filter(([id, attempt]) => questions.has(id) && (!wrong || attempt.correct === false)).sort(([,a],[,b]) => b.time-a.time);
-  return crumb('學習首頁','#home') + pageHeader('練習紀錄','記錄保存在目前瀏覽器。可由這裡返回原題重做。',
-    buttonLink('全部紀錄','#history',!wrong) + buttonLink('只看錯題','#history?wrong=1',wrong)) +
+  return crumb('Home','#home') + pageHeader('Practice History','Your attempts are stored in this browser. Reopen a question to try it again.',
+    buttonLink('All attempts','#history',!wrong) + buttonLink('Incorrect answers only','#history?wrong=1',wrong)) +
     (entries.length ? paginate('history',params,entries,([id,result]) =>
-      '<div><p class="muted">' + new Date(result.time).toLocaleString('zh-HK') + ' · ' +
-      (result.correct === true ? '答對' : result.correct === false ? '答錯' : '已練習') +
+      '<div><p class="muted">' + new Date(result.time).toLocaleString('en-HK') + ' · ' +
+      (result.correct === true ? 'Correct' : result.correct === false ? 'Incorrect' : 'Practised') +
       '</p>' + questionCard(questions.get(id),makeRoute('history',params)) + '</div>') : '<div class="panel">' +
-      (wrong ? '暫時沒有錯題紀錄。' : '提交選擇題或標記長題為已練習後，會在這裡顯示。') + '</div>');
+      (wrong ? 'No incorrect answers recorded yet.' : 'Submit a multiple-choice answer or mark a written response as practised to see it here.') + '</div>');
 }
 
 function unavailable() {
-  return pageHeader('未找到內容','',buttonLink('返回首頁','#home'));
+  return pageHeader('Page not found','',buttonLink('Back to home','#home'));
 }
 
 function db() {
@@ -352,7 +425,7 @@ function attachQuestion(q,stamp) {
     if (state.saved[q.id]) delete state.saved[q.id];
     else state.saved[q.id] = true;
     const ok = persist();
-    save.textContent = (state.saved[q.id] ? '★ 已收藏' : '☆ 收藏') + (ok ? '' : '（此頁暫存）');
+    save.textContent = (state.saved[q.id] ? '★ Saved' : '☆ Save') + (ok ? '' : ' (temporary on this page)');
     save.setAttribute('aria-pressed',Boolean(state.saved[q.id]));
   });
   if (q.type === 'mc') {
@@ -371,12 +444,12 @@ function attachQuestion(q,stamp) {
       if (!pendingChoice) return;
       const correct = q.answer?.key ? pendingChoice === q.answer.key : null;
       const stored = saveAttempt(q,{choice:pendingChoice,correct});
-      openStatus((correct === null ? '已選 ' + pendingChoice : correct ? '答對了 · ' + pendingChoice :
-        '答錯了 · 你的選擇是 ' + pendingChoice + ' · 正確答案 ' + q.answer.key) + (stored ? '' : ' · 瀏覽器未能儲存紀錄'));
+      openStatus((correct === null ? 'Selected ' + pendingChoice : correct ? 'Correct · ' + pendingChoice :
+        'Incorrect · Your answer: ' + pendingChoice + ' · Correct answer: ' + q.answer.key) + (stored ? '' : ' · Your browser could not save this attempt'));
       submit.disabled = true;
       const redo = document.querySelector('#redo-choice');
       if (!redo) {
-        submit.insertAdjacentHTML('afterend','<button class="btn" id="redo-choice">重做</button>');
+        submit.insertAdjacentHTML('afterend','<button class="btn" id="redo-choice">Try again</button>');
         document.querySelector('#redo-choice').addEventListener('click',resetChoice);
       }
     });
@@ -384,7 +457,7 @@ function attachQuestion(q,stamp) {
       pendingChoice = '';
       options.forEach(b => { b.classList.remove('selected'); b.setAttribute('aria-pressed','false'); });
       submit.disabled = true;
-      openStatus('可重新作答。');
+      openStatus('You can try again.');
       options[0]?.focus();
     }
     document.querySelector('#redo-choice')?.addEventListener('click',resetChoice);
@@ -398,7 +471,7 @@ function attachQuestion(q,stamp) {
     if (photoURL) URL.revokeObjectURL(photoURL);
     if (!photo) { photos.replaceChildren(); return; }
     photoURL = URL.createObjectURL(photo);
-    photos.innerHTML = '<img alt="手寫答案照片預覽" src="' + photoURL + '"><button class="btn" type="button">移除照片</button>';
+    photos.innerHTML = '<img alt="Preview of handwritten work" src="' + photoURL + '"><button class="btn" type="button">Remove photo</button>';
     photos.querySelector('button').addEventListener('click',() => { dirty = true; photo = null; displayPhoto(); });
   }
   text.addEventListener('input',() => { dirty = true; });
@@ -407,16 +480,16 @@ function attachQuestion(q,stamp) {
     text.value = saved.text;
     photo = saved.photo || null;
     displayPhoto();
-  }).catch(() => { if (routeStamp === stamp) openStatus('未能開啟此瀏覽器的草稿儲存。'); });
+  }).catch(() => { if (routeStamp === stamp) openStatus('Draft storage is unavailable in this browser.'); });
   for (const selector of ['#draft-camera','#draft-file']) {
     document.querySelector(selector).addEventListener('change',event => {
       const candidate = event.target.files[0];
       if (!candidate) return;
-      if (!candidate.type.startsWith('image/')) { openStatus('請選擇圖像檔案。'); return; }
+      if (!candidate.type.startsWith('image/')) { openStatus('Choose an image file.'); return; }
       dirty = true;
       photo = candidate;
       displayPhoto();
-      openStatus('已載入預覽。請儲存草稿。');
+      openStatus('Photo preview ready. Save the draft to keep it.');
       event.target.value = '';
     });
   }
@@ -425,13 +498,13 @@ function attachQuestion(q,stamp) {
     button.disabled = true;
     try {
       await draftOperation('readwrite',q.id,{text:text.value,photo});
-      if (routeStamp === stamp) openStatus('已儲存草稿。');
+      if (routeStamp === stamp) openStatus('Draft saved.');
     } catch {
-      if (routeStamp === stamp) openStatus('儲存失敗。請檢查瀏覽器儲存空間。');
+      if (routeStamp === stamp) openStatus('Could not save the draft. Check your browser storage.');
     } finally { button.disabled = false; }
   });
   document.querySelector('#mark-done').addEventListener('click',() => {
-    openStatus(saveAttempt(q,{correct:null}) ? '已記錄練習。' : '瀏覽器未能儲存練習紀錄。');
+    openStatus(saveAttempt(q,{correct:null}) ? 'Practice recorded.' : 'Your browser could not save this attempt.');
   });
 }
 
@@ -466,13 +539,13 @@ function render() {
   const params = new URLSearchParams(query);
   const views = {home,chapters:chapterList,chapter:chapterPage,bank:bankPage,question:questionPage,papers,saved,history};
   main.innerHTML = (Object.hasOwn(views,view) ? views[view] : unavailable)(params);
-  if (storageIssue) main.insertAdjacentHTML('afterbegin','<p class="notice">目前瀏覽器可能限制本機儲存。請保留此頁或檢查瀏覽器設定。</p>');
+  if (storageIssue) main.insertAdjacentHTML('afterbegin','<p class="notice">This browser may restrict local storage. Keep this page open or check your browser settings.</p>');
   const current = view === 'chapter' ? 'chapters' : view === 'question' ? 'bank' : view;
   document.querySelectorAll('#nav a').forEach(a => {
     if (a.dataset.section === current) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
-  document.title = (main.querySelector('h1')?.textContent || '必修數學') + '｜DSE Maths Studio';
+  document.title = (main.querySelector('h1')?.textContent || 'Compulsory Mathematics') + ' | DSE Maths Studio';
   document.querySelectorAll('[data-filters]').forEach(form => form.addEventListener('submit',event => {
     event.preventDefault();
     const criteria = new URLSearchParams();
@@ -484,7 +557,7 @@ function render() {
     const key = btn.dataset.note;
     if (state.notes[key]) delete state.notes[key]; else state.notes[key] = true;
     const ok = persist();
-    btn.textContent = (state.notes[key] ? '✓ 已讀，可取消' : '標記為已讀') + (ok ? '' : '（此頁暫存）');
+    btn.textContent = (state.notes[key] ? '✓ Marked as read (undo)' : 'Mark as read') + (ok ? '' : ' (temporary on this page)');
   });
   const q = questions.get(params.get('id'));
   if (view === 'question' && q) attachQuestion(q,stamp);
@@ -504,7 +577,7 @@ document.querySelector('#sidebar').addEventListener('click',event => {
 main.addEventListener('click',event => {
   const btn = event.target.closest('[data-zoom]');
   if (!btn) return;
-  viewer.innerHTML = '<div class="row"><button class="btn" type="button">關閉</button>' + ext('原圖新視窗',btn.dataset.zoom) +
+  viewer.innerHTML = '<div class="row"><button class="btn" type="button">Close</button>' + ext('Open image in new tab',btn.dataset.zoom) +
     '</div><img src="' + escape(btn.dataset.zoom) + '" alt="' + escape(btn.dataset.caption) + '">';
   viewer.querySelector('button').addEventListener('click',() => viewer.close());
   viewer.showModal();
